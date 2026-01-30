@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "915431414228",
+    "project_id": "onboard-39d8d",
+    "storage_bucket": "onboard-39d8d.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:915431414228:android:361cb488aa52cd2e759e41",
+        "android_client_info": {
+          "package_name": "com.example.onboarding"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAunlpfkI93CVXqKFyNzFzu9jgogIaeLvI"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

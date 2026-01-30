@@ -1,0 +1,49 @@
+name: onboarding
+description: "A new Flutter project."
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.10.0
+
+dependencies:
+  flutter:
+    sdk: flutter
+  firebase_core: ^3.0.0
+  firebase_auth: ^5.0.0
+  cloud_firestore: ^5.0.0
+
+  # ADD LOTTIE HERE (correct)
+  lottie: ^2.7.0
+  http: ^1.2.0
+
+  cupertino_icons: ^1.0.8
+  shared_preferences: ^2.2.2
+  pedometer: ^4.0.1
+  permission_handler: ^11.0.1
+  flutter_local_notifications: 20.0.0
+  timezone: ^0.10.1
+  device_info_plus: ^10.1.0
+  android_intent_plus: ^5.0.2
+  package_info_plus: ^8.0.0
+
+
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+  drift_dev: ^2.18.0
+  build_runner: ^2.4.8
+
+flutter:
+  uses-material-design: true
+
+  assets:
+    - assets/lottie/
+    - assets/icons/
+    - assets/images/
+
+  
+
+
