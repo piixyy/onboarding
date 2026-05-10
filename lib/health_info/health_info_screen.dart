@@ -1,45 +1,42 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'calorie_goal_screen.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
-
+import 'package:onboarding/health_info/unified_onboarding_screen.dart';
 
 class ProfileCompletionScreen extends StatefulWidget {
   const ProfileCompletionScreen({Key? key}) : super(key: key);
 
   @override
-  State<ProfileCompletionScreen> createState() => _ProfileCompletionScreenState();
+  State<ProfileCompletionScreen> createState() =>
+      _ProfileCompletionScreenState();
 }
 
 class _ProfileCompletionScreenState extends State<ProfileCompletionScreen> {
   Future<void> _saveProfileData() async {
-  final user = FirebaseAuth.instance.currentUser;
+    final user = FirebaseAuth.instance.currentUser;
 
-  if (user == null) return;
+    if (user == null) return;
 
-  final int age = DateTime.now().year - _selectedDate!.year;
+    final int age = DateTime.now().year - _selectedDate!.year;
 
-  await FirebaseFirestore.instance
-      .collection('users')
-      .doc(user.uid)
-      .set({
-        'name': user.displayName,
-        'gender': _selectedGender,
-        'dateOfBirth': _selectedDate,
-        'age': age,
-        'weight': int.parse(_weightController.text),
-        'height': int.parse(_heightController.text),
-        'profileCompleted': true,
-        'createdAt': FieldValue.serverTimestamp(),
-      }, SetOptions(merge: true));
-}
+    await FirebaseFirestore.instance.collection('users').doc(user.uid).set({
+      'name': user.displayName,
+      'gender': _selectedGender,
+      'dateOfBirth': _selectedDate,
+      'age': age,
+      'weight': int.parse(_weightController.text),
+      'height': int.parse(_heightController.text),
+      'profileCompleted': true,
+      'createdAt': FieldValue.serverTimestamp(),
+    }, SetOptions(merge: true));
+  }
 
   final TextEditingController _weightController = TextEditingController();
   final TextEditingController _heightController = TextEditingController();
   String? _selectedGender;
   DateTime? _selectedDate;
-  
+
   final List<String> _genders = ['Male', 'Female', 'Other'];
 
   Future<void> _selectDate(BuildContext context) async {
@@ -143,7 +140,7 @@ class _ProfileCompletionScreenState extends State<ProfileCompletionScreen> {
                   ],
                 ),
               ),
-              
+
               // Heading & Subtitle
               const Text(
                 "Let's complete your profile",
@@ -157,17 +154,14 @@ class _ProfileCompletionScreenState extends State<ProfileCompletionScreen> {
               const SizedBox(height: 10),
               const Text(
                 "It will help us to know more about you!",
-                style: TextStyle(
-                  fontSize: 16,
-                  color: Color(0xFF8E8E93),
-                ),
+                style: TextStyle(fontSize: 16, color: Color(0xFF8E8E93)),
                 textAlign: TextAlign.center,
               ),
-              
+
               const SizedBox(height: 40),
-              
+
               // Form Fields
-              
+
               // Gender Dropdown
               Container(
                 margin: const EdgeInsets.only(bottom: 20),
@@ -186,14 +180,20 @@ class _ProfileCompletionScreenState extends State<ProfileCompletionScreen> {
                 child: DropdownButtonFormField<String>(
                   value: _selectedGender,
                   decoration: InputDecoration(
-                    prefixIcon: const Icon(Icons.person, color: Color(0xFF8E8E93)),
+                    prefixIcon: const Icon(
+                      Icons.person,
+                      color: Color(0xFF8E8E93),
+                    ),
                     hintText: 'Choose Gender',
                     hintStyle: const TextStyle(color: Color(0xFF8E8E93)),
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(20),
                       borderSide: BorderSide.none,
                     ),
-                    contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+                    contentPadding: const EdgeInsets.symmetric(
+                      horizontal: 20,
+                      vertical: 16,
+                    ),
                   ),
                   items: _genders.map((String value) {
                     return DropdownMenuItem<String>(
@@ -205,11 +205,10 @@ class _ProfileCompletionScreenState extends State<ProfileCompletionScreen> {
                     setState(() {
                       _selectedGender = newValue;
                     });
-  }
-  
+                  },
                 ),
               ),
-              
+
               // Date of Birth
               Container(
                 margin: const EdgeInsets.only(bottom: 20),
@@ -230,31 +229,36 @@ class _ProfileCompletionScreenState extends State<ProfileCompletionScreen> {
                   borderRadius: BorderRadius.circular(20),
                   child: InputDecorator(
                     decoration: InputDecoration(
-                      prefixIcon: const Icon(Icons.calendar_today, color: Color(0xFF8E8E93)),
+                      prefixIcon: const Icon(
+                        Icons.calendar_today,
+                        color: Color(0xFF8E8E93),
+                      ),
                       hintText: 'Date of Birth',
                       hintStyle: const TextStyle(color: Color(0xFF8E8E93)),
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(20),
                         borderSide: BorderSide.none,
                       ),
-                      contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+                      contentPadding: const EdgeInsets.symmetric(
+                        horizontal: 20,
+                        vertical: 16,
+                      ),
                     ),
                     child: Text(
-  _selectedDate != null
-      ? '${_selectedDate!.day}/${_selectedDate!.month}/${_selectedDate!.year}'
-      : 'Date of Birth',
-  style: TextStyle(
-    fontSize: 16,
-    color: _selectedDate != null
-        ? const Color(0xFF1C1C1E)
-        : const Color(0xFF8E8E93),
-  ),
-),
-
+                      _selectedDate != null
+                          ? '${_selectedDate!.day}/${_selectedDate!.month}/${_selectedDate!.year}'
+                          : 'Date of Birth',
+                      style: TextStyle(
+                        fontSize: 16,
+                        color: _selectedDate != null
+                            ? const Color(0xFF1C1C1E)
+                            : const Color(0xFF8E8E93),
+                      ),
+                    ),
                   ),
                 ),
               ),
-              
+
               // Weight
               Container(
                 margin: const EdgeInsets.only(bottom: 20),
@@ -277,11 +281,14 @@ class _ProfileCompletionScreenState extends State<ProfileCompletionScreen> {
                         controller: _weightController,
                         keyboardType: TextInputType.number,
                         inputFormatters: [
-    FilteringTextInputFormatter.digitsOnly,
-    LengthLimitingTextInputFormatter(3),
-  ],
+                          FilteringTextInputFormatter.digitsOnly,
+                          LengthLimitingTextInputFormatter(3),
+                        ],
                         decoration: const InputDecoration(
-                          prefixIcon: Icon(Icons.monitor_weight, color: Color(0xFF8E8E93)),
+                          prefixIcon: Icon(
+                            Icons.monitor_weight,
+                            color: Color(0xFF8E8E93),
+                          ),
                           hintText: 'Your Weight',
                           hintStyle: TextStyle(color: Color(0xFF8E8E93)),
                           border: OutlineInputBorder(
@@ -291,39 +298,41 @@ class _ProfileCompletionScreenState extends State<ProfileCompletionScreen> {
                             ),
                             borderSide: BorderSide.none,
                           ),
-                          contentPadding: EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+                          contentPadding: EdgeInsets.symmetric(
+                            horizontal: 20,
+                            vertical: 16,
+                          ),
                         ),
                       ),
                     ),
                     IgnorePointer(
-  child: Container(
-    width: 60,
-    height: 50,
-    margin: const EdgeInsets.only(right: 5),
-    decoration: BoxDecoration(
-      borderRadius: BorderRadius.circular(15),
-      gradient: const LinearGradient(
-        colors: [Color(0xFF6B73FF), Color(0xFF9B59B6)],
-        begin: Alignment.topLeft,
-        end: Alignment.bottomRight,
-      ),
-    ),
-    child: const Center(
-      child: Text(
-        'KG',
-        style: TextStyle(
-          color: Colors.white,
-          fontWeight: FontWeight.bold,
-        ),
-      ),
-    ),
-  ),
-),
-
+                      child: Container(
+                        width: 60,
+                        height: 50,
+                        margin: const EdgeInsets.only(right: 5),
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(15),
+                          gradient: const LinearGradient(
+                            colors: [Color(0xFF6B73FF), Color(0xFF9B59B6)],
+                            begin: Alignment.topLeft,
+                            end: Alignment.bottomRight,
+                          ),
+                        ),
+                        child: const Center(
+                          child: Text(
+                            'KG',
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
                   ],
                 ),
               ),
-              
+
               // Height
               Container(
                 margin: const EdgeInsets.only(bottom: 40),
@@ -346,11 +355,14 @@ class _ProfileCompletionScreenState extends State<ProfileCompletionScreen> {
                         controller: _heightController,
                         keyboardType: TextInputType.number,
                         inputFormatters: [
-    FilteringTextInputFormatter.digitsOnly,
-    LengthLimitingTextInputFormatter(3),
-  ],
+                          FilteringTextInputFormatter.digitsOnly,
+                          LengthLimitingTextInputFormatter(3),
+                        ],
                         decoration: const InputDecoration(
-                          prefixIcon: Icon(Icons.height, color: Color(0xFF8E8E93)),
+                          prefixIcon: Icon(
+                            Icons.height,
+                            color: Color(0xFF8E8E93),
+                          ),
                           hintText: 'Your Height',
                           hintStyle: TextStyle(color: Color(0xFF8E8E93)),
                           border: OutlineInputBorder(
@@ -360,39 +372,41 @@ class _ProfileCompletionScreenState extends State<ProfileCompletionScreen> {
                             ),
                             borderSide: BorderSide.none,
                           ),
-                          contentPadding: EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+                          contentPadding: EdgeInsets.symmetric(
+                            horizontal: 20,
+                            vertical: 16,
+                          ),
                         ),
                       ),
                     ),
                     IgnorePointer(
-  child: Container(
-    width: 60,
-    height: 50,
-    margin: const EdgeInsets.only(right: 5),
-    decoration: BoxDecoration(
-      borderRadius: BorderRadius.circular(15),
-      gradient: const LinearGradient(
-        colors: [Color(0xFF6B73FF), Color(0xFF9B59B6)],
-        begin: Alignment.topLeft,
-        end: Alignment.bottomRight,
-      ),
-    ),
-    child: const Center(
-      child: Text(
-        'CM',
-        style: TextStyle(
-          color: Colors.white,
-          fontWeight: FontWeight.bold,
-        ),
-      ),
-    ),
-  ),
-),
-
+                      child: Container(
+                        width: 60,
+                        height: 50,
+                        margin: const EdgeInsets.only(right: 5),
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(15),
+                          gradient: const LinearGradient(
+                            colors: [Color(0xFF6B73FF), Color(0xFF9B59B6)],
+                            begin: Alignment.topLeft,
+                            end: Alignment.bottomRight,
+                          ),
+                        ),
+                        child: const Center(
+                          child: Text(
+                            'CM',
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
                   ],
                 ),
               ),
-              
+
               // Primary Button
               Container(
                 width: double.infinity,
@@ -414,28 +428,26 @@ class _ProfileCompletionScreenState extends State<ProfileCompletionScreen> {
                   ],
                 ),
                 child: MaterialButton(
-                onPressed: () async {
-  if (_selectedGender == null ||
-      _selectedDate == null ||
-      _weightController.text.isEmpty ||
-      _heightController.text.isEmpty) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Please complete all fields')),
-    );
-    return;
-  }
-
-  await _saveProfileData();
-
-  Navigator.push(
-    context,
-    MaterialPageRoute(
-      builder: (context) => const CalorieGoalScreen(),
-    ),
-  );
-},
-
-
+                  onPressed: () async {
+                    if (_selectedGender == null ||
+                        _selectedDate == null ||
+                        _weightController.text.isEmpty ||
+                        _heightController.text.isEmpty) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(
+                          content: Text('Please complete all fields'),
+                        ),
+                      );
+                      return;
+                    }
+                    await _saveProfileData();
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (context) => const UnifiedOnboardingScreen(),
+                      ),
+                    );
+                  },
 
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(28),
@@ -456,11 +468,11 @@ class _ProfileCompletionScreenState extends State<ProfileCompletionScreen> {
       ),
     );
   }
-  @override
-void dispose() {
-  _weightController.dispose();
-  _heightController.dispose();
-  super.dispose();
-}
 
+  @override
+  void dispose() {
+    _weightController.dispose();
+    _heightController.dispose();
+    super.dispose();
+  }
 }

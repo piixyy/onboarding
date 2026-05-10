@@ -7,9 +7,9 @@ class MedicationDetailScreen extends StatelessWidget {
   final Medication medication;
   
   const MedicationDetailScreen({
-    Key? key,
+    super.key,
     required this.medication,
-  }) : super(key: key);
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -57,7 +57,7 @@ class MedicationDetailScreen extends StatelessWidget {
                   Container(
                     padding: const EdgeInsets.all(16),
                     decoration: BoxDecoration(
-                      color: DashboardStyles.primaryPurple.withOpacity(0.2),
+                      color: DashboardStyles.primaryPurple.withValues(alpha: 0.2),
                       shape: BoxShape.circle,
                     ),
                     child: const Icon(
@@ -151,9 +151,9 @@ class MedicationDetailScreen extends StatelessWidget {
               width: double.infinity,
               padding: const EdgeInsets.all(DashboardStyles.defaultPadding),
               decoration: BoxDecoration(
-                color: DashboardStyles.primaryBlue.withOpacity(0.1),
+                color: DashboardStyles.primaryBlue.withValues(alpha: 0.1),
                 borderRadius: BorderRadius.circular(DashboardStyles.cardBorderRadius),
-                border: Border.all(color: DashboardStyles.primaryBlue.withOpacity(0.3)),
+                border: Border.all(color: DashboardStyles.primaryBlue.withValues(alpha: 0.3)),
               ),
               child: Row(
                 children: [
@@ -202,7 +202,7 @@ class MedicationDetailScreen extends StatelessWidget {
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
               decoration: BoxDecoration(
-                color: DashboardStyles.primaryPurple.withOpacity(0.1),
+                color: DashboardStyles.primaryPurple.withValues(alpha: 0.1),
                 borderRadius: BorderRadius.circular(12),
               ),
               child: Text(

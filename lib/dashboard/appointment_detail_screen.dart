@@ -3,7 +3,7 @@ import 'package:flutter/services.dart';
 import '../core/theme/dashboard_styles.dart';
 
 class AppointmentDetailScreen extends StatelessWidget {
-  const AppointmentDetailScreen({Key? key}) : super(key: key);
+  const AppointmentDetailScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
@@ -52,7 +52,7 @@ class AppointmentDetailScreen extends StatelessWidget {
                     width: 100,
                     height: 100,
                     decoration: BoxDecoration(
-                      color: DashboardStyles.primaryBlue.withOpacity(0.2),
+                      color: DashboardStyles.primaryBlue.withValues(alpha: 0.2),
                       shape: BoxShape.circle,
                     ),
                     child: const Icon(

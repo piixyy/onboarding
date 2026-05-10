@@ -3,16 +3,13 @@ import 'package:flutter/material.dart';
 import '../core/theme/app_styles.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
-
+import 'unified_onboarding_screen.dart';
 
 class WaterIntakeScreen extends StatefulWidget {
-  const WaterIntakeScreen({Key? key}) : super(key: key);
+  const WaterIntakeScreen({super.key});
 
   @override
   State<WaterIntakeScreen> createState() => _WaterIntakeScreenState();
-
-
-
 }
 
 class _WaterIntakeScreenState extends State<WaterIntakeScreen>
@@ -26,21 +23,20 @@ class _WaterIntakeScreenState extends State<WaterIntakeScreen>
   int _selectedGlasses = 8;
   static const int mlPerGlass = 250;
 
-    Future<void> _saveWaterGoal() async {
-  final user = FirebaseAuth.instance.currentUser;
-  if (user == null) return;
+  Future<void> _saveWaterGoal() async {
+    final user = FirebaseAuth.instance.currentUser;
+    if (user == null) return;
 
-  final int waterGoalMl = _selectedGlasses * mlPerGlass;
+    final int waterGoalMl = _selectedGlasses * mlPerGlass;
 
-  await FirebaseFirestore.instance
-      .collection('users')
-      .doc(user.uid)
-      .set({
-        'waterGoal': waterGoalMl, // ✅ stored in ML
-        'profileCompleted': true,
-      }, SetOptions(merge: true));
-}
-
+    await FirebaseFirestore.instance
+        .collection('users')
+        .doc(user.uid)
+        .set({
+          'waterGoal': waterGoalMl, // ✅ stored in ML
+          'profileCompleted': true,
+        }, SetOptions(merge: true));
+  }
 
   @override
   void initState() {
@@ -80,23 +76,26 @@ class _WaterIntakeScreenState extends State<WaterIntakeScreen>
     super.dispose();
   }
 
-void _getStartedPressed() async {
-  setState(() {
-    _isLoading = true;
-  });
+  void _getStartedPressed() async {
+    setState(() {
+      _isLoading = true;
+    });
 
-  await _saveWaterGoal(); // 🔥 SAVE TO FIRESTORE
+    await _saveWaterGoal(); // 🔥 SAVE TO FIRESTORE
 
-  if (!mounted) return;
+    if (!mounted) return;
 
-  setState(() {
-    _isLoading = false;
-  });
+    setState(() {
+      _isLoading = false;
+    });
 
-  Navigator.pushReplacementNamed(context, '/dashboard');
-}
-
-
+    Navigator.pushReplacement(
+      context,
+      MaterialPageRoute(
+        builder: (context) => const UnifiedOnboardingScreen(),
+      ),
+    );
+  }
 
   void _backPressed() {
     Navigator.pop(context);
@@ -234,7 +233,9 @@ void _getStartedPressed() async {
                               },
                               child: Container(
                                 decoration: BoxDecoration(
-                                  color: isSelected ? AppStyles.accentColor.withOpacity(0.2) : Colors.grey.withOpacity(0.1),
+                                  color: isSelected 
+                                      ? AppStyles.accentColor.withOpacity(0.2) 
+                                      : Colors.grey.withOpacity(0.1),
                                   borderRadius: BorderRadius.circular(12),
                                   border: Border.all(
                                     color: isSelected ? AppStyles.accentColor : Colors.transparent,
@@ -292,38 +293,37 @@ void _getStartedPressed() async {
                   const SizedBox(height: 40),
                   
                   // Get Started button
-                 SizedBox(
-  width: double.infinity,
-  height: 56,
-  child: ElevatedButton(
-    onPressed: _isLoading ? null : _getStartedPressed,
-    style: ElevatedButton.styleFrom(
-      backgroundColor: Colors.orangeAccent,
-      foregroundColor: Colors.white,
-      shape: AppStyles.buttonShape,
-      elevation: 0,
-      disabledBackgroundColor: AppStyles.disabledButtonColor,
-    ),
-    child: _isLoading
-        ? const SizedBox(
-            height: 24,
-            width: 24,
-            child: CircularProgressIndicator(
-              color: Colors.white,
-              strokeWidth: 2,
-            ),
-          )
-        : const Text(
-            "Get Started",
-            style: TextStyle(
-              fontSize: 18,
-              fontWeight: FontWeight.w600,
-              color: Colors.white,
-            ),
-          ),
-  ),
-),
-
+                  SizedBox(
+                    width: double.infinity,
+                    height: 56,
+                    child: ElevatedButton(
+                      onPressed: _isLoading ? null : _getStartedPressed,
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: Colors.orangeAccent,   
+                        foregroundColor: Colors.white,
+                        shape: AppStyles.buttonShape,
+                        elevation: 0,
+                        disabledBackgroundColor: AppStyles.disabledButtonColor,
+                      ),
+                      child: _isLoading
+                          ? const SizedBox(
+                              height: 24,
+                              width: 24,
+                              child: CircularProgressIndicator(
+                                color: Colors.white,
+                                strokeWidth: 2,
+                              ),
+                            )
+                          : const Text(
+                              "Get Started",
+                              style: TextStyle(
+                                fontSize: 18,
+                                fontWeight: FontWeight.w600,
+                                color: Colors.white,
+                              ),
+                            ),
+                    ),
+                  ),
                   
                   const SizedBox(height: 20),
                   

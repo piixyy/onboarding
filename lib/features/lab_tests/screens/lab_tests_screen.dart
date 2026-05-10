@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:onboarding/features/lab_tests/models/lab_test_model.dart';
+import 'package:onboarding/features/lab_tests/screens/test_details_screen.dart';
+import 'booked_appointments.dart';
 
 class LabTestsScreen extends StatelessWidget {
-  const LabTestsScreen({Key? key}) : super(key: key);
+  const LabTestsScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
@@ -33,10 +36,25 @@ class LabTestsScreen extends StatelessWidget {
                         fontWeight: FontWeight.w600,
                       ),
                     ),
+                    // Inside the Row in your Search Bar Container
                     const Spacer(),
                     const Icon(Icons.search, color: Colors.white),
                     const SizedBox(width: 12),
-                    const Icon(Icons.notifications_none, color: Colors.white),
+                    IconButton(
+                      icon: const Icon(
+                        Icons.calendar_today,
+                        color: Colors.white,
+                      ),
+                      onPressed: () {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (context) =>
+                                const BookedAppointmentsScreen(),
+                          ),
+                        );
+                      },
+                    ),
                   ],
                 ),
               ),
@@ -45,10 +63,7 @@ class LabTestsScreen extends StatelessWidget {
 
               const Text(
                 "All Tests",
-                style: TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.bold,
-                ),
+                style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
               ),
 
               const SizedBox(height: 12),
@@ -56,35 +71,82 @@ class LabTestsScreen extends StatelessWidget {
               // 🔹 Test Cards
               Expanded(
                 child: ListView(
-                  children: const [
+                  children: [
                     _LabTestCard(
-                      title: "Blood Test",
-                      imagePath: "assets/images/bloodtest.jpg",
+                      test: LabTest(
+                        id: "1",
+                        title: "Blood Test",
+                        imagePath: "assets/images/bloodtest.jpg",
+                        price: "Free",
+                        fastingRequired: true,
+                        time: "24 Hours",
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    _LabTestCard(
+                      test: LabTest(
+                        id: "2",
+                        title: "Diabetes Test",
+                        imagePath: "assets/images/diebites.jpg",
+                        price: "Free",
+                        fastingRequired: true,
+                        time: "12 Hours",
+                      ),
                     ),
                     SizedBox(height: 16),
                     _LabTestCard(
-                      title: "Diabites Test",
-                      imagePath: "assets/images/diebites.jpg",
+                      test: LabTest(
+                        id: "3",
+                        title: "Thyroid Test",
+                        imagePath: "assets/images/thyroid.jpg",
+                        price: "Free",
+                        fastingRequired: true,
+                        time: "12 Hours",
+                      ),
                     ),
-                     _LabTestCard(
-                      title: "Thyroid Test",
-                      imagePath: "assets/images/thyroid.jpg",
+                    SizedBox(height: 16),
+                    _LabTestCard(
+                      test: LabTest(
+                        id: "4",
+                        title: "Liver Test",
+                        imagePath: "assets/images/liverfunction.jpg",
+                        price: "Free",
+                        fastingRequired: true,
+                        time: "12 Hours",
+                      ),
                     ),
-                     _LabTestCard(
-                      title: "Liver Test",
-                      imagePath: "assets/images/liverfunction.jpg",
+                    SizedBox(height: 16),
+                    _LabTestCard(
+                      test: LabTest(
+                        id: "5",
+                        title: "Kidney Test",
+                        imagePath: "assets/images/kidney.jpg",
+                        price: "Free",
+                        fastingRequired: true,
+                        time: "12 Hours",
+                      ),
                     ),
-                     _LabTestCard(
-                      title: "Kidney Test",
-                      imagePath: "assets/images/kidney.jpg",
+                    SizedBox(height: 16),
+                    _LabTestCard(
+                      test: LabTest(
+                        id: "6",
+                        title: "Pregnancy Test",
+                        imagePath: "assets/images/pregnancy.jpg",
+                        price: "Free",
+                        fastingRequired: true,
+                        time: "12 Hours",
+                      ),
                     ),
-                     _LabTestCard(
-                      title: "Pregnancy Test",
-                      imagePath: "assets/images/pregnancy.jpg",
-                    ),
-                     _LabTestCard(
-                      title: "Full body Test",
-                      imagePath: "assets/images/fullbody.jpg",
+                    SizedBox(height: 16),
+                    _LabTestCard(
+                      test: LabTest(
+                        id: "7",
+                        title: "Full body Test",
+                        imagePath: "assets/images/fullbody.jpg",
+                        price: "Free",
+                        fastingRequired: true,
+                        time: "12 Hours",
+                      ),
                     ),
                   ],
                 ),
@@ -98,85 +160,85 @@ class LabTestsScreen extends StatelessWidget {
 }
 
 class _LabTestCard extends StatelessWidget {
-  final String title;
-  final String imagePath;
+  final LabTest test; // Pass the whole model
 
-  const _LabTestCard({
-    required this.title,
-    required this.imagePath,
-  });
+  const _LabTestCard({super.key, required this.test});
 
   @override
   Widget build(BuildContext context) {
     return Container(
-  padding: const EdgeInsets.all(18),
-  decoration: BoxDecoration(
-    color: Colors.white,
-    borderRadius: BorderRadius.circular(22),
-    boxShadow: [
-      BoxShadow(
-        color: Colors.black.withOpacity(0.05),
-        blurRadius: 14,
-        offset: const Offset(0, 8),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(22),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.05),
+            blurRadius: 14,
+            offset: const Offset(0, 8),
+          ),
+        ],
       ),
-    ],
-  ),
-  child: Column(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: [
-      AspectRatio(
-        aspectRatio: 16 / 9,
-        child: Image.asset(
-          imagePath,
-          fit: BoxFit.contain,
+      // 🔹 Use Material and InkWell for the ripple effect
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(22),
+          onTap: () {
+            // 🔹 Navigation happens here
+            Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (context) => TestDetailsScreen(test: test),
+              ),
+            );
+          },
+          child: Padding(
+            padding: const EdgeInsets.all(18),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                AspectRatio(
+                  aspectRatio: 16 / 9,
+                  child: Image.asset(test.imagePath, fit: BoxFit.contain),
+                ),
+                const SizedBox(height: 16),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text(
+                      test.title,
+                      style: const TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    Text(
+                      test.price,
+                      style: const TextStyle(
+                        color: Color(0xff1E88E5),
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                // The rest of your InfoItems remain the same...
+                Row(
+                  children: const [
+                    _InfoItem(
+                      icon: Icons.calendar_today,
+                      text: "21 Oct, 1:00 pm",
+                    ),
+                    SizedBox(width: 18),
+                    _InfoItem(icon: Icons.timer, text: "3 min"),
+                  ],
+                ),
+              ],
+            ),
+          ),
         ),
       ),
-
-      const SizedBox(height: 16),
-
-      Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          Text(
-            title,
-            style: const TextStyle(
-              fontSize: 16,
-              fontWeight: FontWeight.w600,
-            ),
-          ),
-          const Text(
-            "Free",
-            style: TextStyle(
-              color: Color(0xff1E88E5),
-              fontWeight: FontWeight.w600,
-            ),
-          ),
-        ],
-      ),
-
-      const SizedBox(height: 12),
-
-      Row(
-        children: const [
-          _InfoItem(icon: Icons.calendar_today, text: "21 Oct, 1:00 pm"),
-          SizedBox(width: 18),
-          _InfoItem(icon: Icons.timer, text: "3 min"),
-        ],
-      ),
-
-      const SizedBox(height: 10),
-
-      Row(
-        children: const [
-          _InfoItem(icon: Icons.people, text: "242 enrolled"),
-          SizedBox(width: 18),
-          _InfoItem(icon: Icons.help_outline, text: "25 Questions"),
-        ],
-      ),
-    ],
-  ),
-);
-
+    );
   }
 }
 
@@ -184,10 +246,7 @@ class _InfoItem extends StatelessWidget {
   final IconData icon;
   final String text;
 
-  const _InfoItem({
-    required this.icon,
-    required this.text,
-  });
+  const _InfoItem({required this.icon, required this.text});
 
   @override
   Widget build(BuildContext context) {
@@ -195,13 +254,7 @@ class _InfoItem extends StatelessWidget {
       children: [
         Icon(icon, size: 14, color: Colors.grey),
         const SizedBox(width: 5),
-        Text(
-          text,
-          style: const TextStyle(
-            fontSize: 12,
-            color: Colors.grey,
-          ),
-        ),
+        Text(text, style: const TextStyle(fontSize: 12, color: Colors.grey)),
       ],
     );
   }

@@ -202,7 +202,7 @@ class _SymptomCheckerPageState extends State<SymptomCheckerPage> {
                   children: [
                     Lottie.asset(
                       'assets/lottie/loader.json',
-                      height: 120,
+                      height: 140,
                     ),
                     const SizedBox(height: 8),
                     const Text("Analyzing your symptoms..."),

@@ -1,10 +1,16 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:lottie/lottie.dart';
-import 'package:onboarding/features/sleep_tracker/screens/sleep_tracker_screen.dart';
+import 'package:onboarding/features/mood_tracker/screens/home_screen.dart';
+import 'package:onboarding/features/ai_diet/models/user_model.dart';
+import 'package:onboarding/core/services/firebase_service.dart';
+import 'package:onboarding/features/ai_diet/widgets/diet_plan_loader.dart';
+import 'package:onboarding/features/workout/workout_plan_loader.dart';
+import 'dart:math';
+import 'health_stories_page.dart';
 
 class MedicationsScreen extends StatefulWidget {
-  const MedicationsScreen({Key? key}) : super(key: key);
+  const MedicationsScreen({super.key});
 
   @override
   State<MedicationsScreen> createState() => _MedicationsScreenState();
@@ -12,6 +18,58 @@ class MedicationsScreen extends StatefulWidget {
 
 class _MedicationsScreenState extends State<MedicationsScreen> {
   final TextEditingController _searchController = TextEditingController();
+
+  final List<String> healthQuotes = [
+    "Take care of your body. It's the only place you have to live.",
+    "Small healthy habits make big results.",
+    "Drink water like it's your daily medicine.",
+    "Sleep well, live well.",
+    "Your health is your real wealth.",
+    "Move more, sit less.",
+    "Healthy mind lives in a healthy body.",
+  ];
+
+  Widget buildQuoteBanner(BuildContext context) {
+    final List<String> healthQuotes = [
+      "Take care of your body. It's the only place you have to live.",
+      "Small healthy habits make big results.",
+      "Drink water like it's your daily medicine.",
+      "Sleep well, live well.",
+      "Your health is your real wealth.",
+      "Move more, sit less.",
+      "Healthy mind lives in a healthy body.",
+    ];
+
+    healthQuotes.shuffle();
+    String quote = healthQuotes.first;
+
+    return GestureDetector(
+      onTap: () {
+        Navigator.push(
+          context,
+          MaterialPageRoute(builder: (context) => HealthStoriesPage()),
+        );
+      },
+      child: Container(
+        margin: EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+        padding: EdgeInsets.all(20),
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            colors: [Color(0xFF4CAF50), Color(0xFF81C784)],
+          ),
+          borderRadius: BorderRadius.circular(20),
+        ),
+        child: Text(
+          quote,
+          style: TextStyle(
+            color: Colors.white,
+            fontSize: 16,
+            fontWeight: FontWeight.bold,
+          ),
+        ),
+      ),
+    );
+  }
 
   final List<MedicationActivity> _medicationActivities = [
     MedicationActivity(
@@ -34,11 +92,16 @@ class _MedicationsScreenState extends State<MedicationsScreen> {
     ),
     MedicationActivity(
       id: '4',
-      name: 'Sleep Tracker',
-      description: 'Monitor your sleep patterns',
-      lottiePath: 'assets/lottie/alarmclock.json',
+      name: 'Daily Health Quote',
+      description: 'Tap to read health stories',
+      lottiePath: 'assets/lottie/quote.json',
     ),
   ];
+
+  String getRandomQuote() {
+    final random = Random();
+    return healthQuotes[random.nextInt(healthQuotes.length)];
+  }
 
   @override
   void dispose() {
@@ -69,7 +132,7 @@ class _MedicationsScreenState extends State<MedicationsScreen> {
               shape: BoxShape.circle,
               boxShadow: [
                 BoxShadow(
-                  color: Colors.black.withOpacity(0.05),
+                  color: Colors.black.withValues(alpha: 0.05),
                   blurRadius: 4,
                   offset: const Offset(0, 2),
                 ),
@@ -119,9 +182,9 @@ class _MedicationsScreenState extends State<MedicationsScreen> {
                 child: Container(
                   color: Colors.white,
                   child: Center(
-                    child: Image.asset(
-                      'assets/images/healthBanner.jpg',
-                      height: 140,
+                    child: Lottie.asset(
+                      'assets/lottie/shield.json', // your lottie file
+                      fit: BoxFit.contain,
                     ),
                   ),
                 ),
@@ -133,35 +196,90 @@ class _MedicationsScreenState extends State<MedicationsScreen> {
             /// GRID
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: GridView.builder(
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
-                itemCount: _medicationActivities.length,
-                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                  crossAxisCount: 2,
-                  crossAxisSpacing: 16,
-                  mainAxisSpacing: 16,
-                  childAspectRatio: 0.75,
-                ),
-                itemBuilder: (context, index) {
-                  final activity = _medicationActivities[index];
-                  return MedicationCard(
-                    activity: activity,
-                    onTap: () {
-                      HapticFeedback.lightImpact();
-                      // TODO: Navigate to respective medication screens
+              child: Column(
+                children: [
+                  /// QUOTE BANNER
+                  buildQuoteBanner(context),
+                  const SizedBox(height: 16),
 
-                      if (activity.id == '4') {
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (_) => const SleepTrackerScreen(),
-                          ),
-                        );
-                      }
+                  /// GRID
+                  GridView.builder(
+                    shrinkWrap: true,
+                    physics: const NeverScrollableScrollPhysics(),
+                    itemCount: _medicationActivities.length,
+                    gridDelegate:
+                        const SliverGridDelegateWithFixedCrossAxisCount(
+                          crossAxisCount: 2,
+                          crossAxisSpacing: 16,
+                          mainAxisSpacing: 16,
+                          childAspectRatio: 0.75,
+                        ),
+                    itemBuilder: (context, index) {
+                      final activity = _medicationActivities[index];
+                      return MedicationCard(
+                        activity: activity,
+                        onTap: () {
+                          HapticFeedback.lightImpact();
+
+                          if (activity.id == '3') {
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(builder: (_) => HomeScreen()),
+                            );
+                          } else if (activity.id == '2') {
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (_) => WorkoutPlanLoader(),
+                              ),
+                            );
+                          } else if (activity.id == '1') {
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (context) => FutureBuilder<UserModel?>(
+                                  future: FirebaseService.getUserData(),
+                                  builder: (context, snapshot) {
+                                    if (snapshot.connectionState ==
+                                        ConnectionState.waiting) {
+                                      return const Scaffold(
+                                        body: Center(
+                                          child: CircularProgressIndicator(),
+                                        ),
+                                      );
+                                    }
+
+                                    if (snapshot.hasData &&
+                                        snapshot.data != null) {
+                                      return DietPlanLoader(
+                                        user: snapshot.data!,
+                                      );
+                                    }
+
+                                    return const Scaffold(
+                                      body: Center(
+                                        child: Text(
+                                          "User data not found in Firebase",
+                                        ),
+                                      ),
+                                    );
+                                  },
+                                ),
+                              ),
+                            );
+                          } else if (activity.id == '4') {
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (_) => HealthStoriesPage(),
+                              ),
+                            );
+                          }
+                        },
+                      );
                     },
-                  );
-                },
+                  ),
+                ],
               ),
             ),
 
@@ -177,8 +295,11 @@ class MedicationCard extends StatelessWidget {
   final MedicationActivity activity;
   final VoidCallback onTap;
 
-  const MedicationCard({Key? key, required this.activity, required this.onTap})
-    : super(key: key);
+  const MedicationCard({
+    super.key,
+    required this.activity,
+    required this.onTap,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -190,7 +311,7 @@ class MedicationCard extends StatelessWidget {
           borderRadius: BorderRadius.circular(20),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withOpacity(0.05),
+              color: Colors.black.withValues(alpha: 0.05),
               blurRadius: 10,
               offset: const Offset(0, 4),
             ),

@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import '../models/medicine_model.dart';
 import '../services/medicine_service.dart';
-import '../notifications/NotificationManager.dart';
+import '../notifications/notification_manager.dart';
 
 class MedicineCard extends StatelessWidget {
   final Medicine medicine;
@@ -65,8 +65,7 @@ class MedicineCard extends StatelessWidget {
               Navigator.pop(context);
 
               // 🔕 Cancel notification
-              await NotificationManager()
-                  .cancelNotification(medicine.notificationId);
+              await NotificationManager().cancelNotification(medicine.notificationId);
 
               // ❌ Delete from Firebase
               await MedicineService()

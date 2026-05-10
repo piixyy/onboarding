@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import 'models/medicine_model.dart';
 import 'services/medicine_service.dart';
-import 'widgets/MedicineGridView.dart';
-import 'widgets/MedicineEmptyState.dart';
-import 'widgets/AddMedicine.dart';
-import 'notifications/NotificationManager.dart';
+import 'widgets/medicine_grid_view.dart';
+import 'widgets/medicine_empty_state.dart';
+import 'widgets/add_medicine.dart';
+import 'notifications/notification_manager.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 
 class MedicineTrackerScreen extends StatelessWidget {

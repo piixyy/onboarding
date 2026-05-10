@@ -7,9 +7,9 @@ class ActivityDetailScreen extends StatelessWidget {
   final Activity activity;
   
   const ActivityDetailScreen({
-    Key? key,
-    required this.activity,
-  }) : super(key: key);
+  super.key,
+  required this.activity,
+});
 
   @override
   Widget build(BuildContext context) {
@@ -57,7 +57,7 @@ class ActivityDetailScreen extends StatelessWidget {
                   Container(
                     padding: const EdgeInsets.all(16),
                     decoration: BoxDecoration(
-                      color: activity.iconColor.withOpacity(0.2),
+                      color: activity.iconColor.withValues(alpha: 0.2),
                       shape: BoxShape.circle,
                     ),
                     child: Icon(

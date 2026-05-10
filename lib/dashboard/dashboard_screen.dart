@@ -14,19 +14,22 @@ import 'activities_screen.dart'
     as activities; // Added alias to avoid naming conflict
 import 'health_detail_screen.dart';
 import 'medication_detail_screen.dart';
-import 'activity_detail_screen.dart';
 import 'progress_detail_screen.dart';
 import 'weekly_analytics_screen.dart';
-import 'mood_detail_screen.dart';
+import 'package:fl_chart/fl_chart.dart';
 import 'appointment_detail_screen.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import '../services/simple_step_counter.dart';
 import 'dart:async';
 import 'package:shared_preferences/shared_preferences.dart';
-import '../features/medicine_tracker/notifications/NotificationManager.dart';
+import '../features/medicine_tracker/notifications/notification_manager.dart';
+import 'activity_detail_screen.dart' as activity_detail; // Add this alias
+// Keep other imports unchanged, including profile_screen.dart
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:onboarding/features/mood_tracker/screens/history_screen.dart';
 
 class DashboardScreen extends StatefulWidget {
-  const DashboardScreen({Key? key}) : super(key: key);
+  const DashboardScreen({super.key});
 
   @override
   State<DashboardScreen> createState() => _DashboardScreenState();
@@ -40,6 +43,9 @@ class _DashboardScreenState extends State<DashboardScreen>
   double distanceKm = 0;
   int todaySteps = 0;
   late StreamSubscription<int> _stepSub;
+  String userBmi = "--";
+  String bmiCategory = "Unknown";
+  Color bmiColor = Colors.orangeAccent;
 
   String userName = 'User';
 
@@ -50,42 +56,75 @@ class _DashboardScreenState extends State<DashboardScreen>
 
   int _currentIndex = 0;
 
-  Future<void> _loadWater() async {
+  double stepGoal = 10000;
+  double waterGoal = 3.0;
+  double calorieGoal = 500;
+  double distanceGoal = 5.0;
+
+ Future<void> _loadWater() async {
+  final user = FirebaseAuth.instance.currentUser;
+  if (user == null) return;
+
+  // Get today's date string (matching your DetailScreen format)
+  String todayId = DateTime.now().toIso8601String().split('T')[0];
+
+  try {
+    // 1. Try to get the latest data from Firestore
+    final doc = await FirebaseFirestore.instance
+        .collection('users')
+        .doc(user.uid)
+        .collection('daily_stats')
+        .doc(todayId)
+        .get();
+
+    if (doc.exists && doc.data() != null) {
+      double liters = double.tryParse(doc.data()!['water']?.toString() ?? '0') ?? 0.0;
+      
+      setState(() {
+        waterMl = (liters * 1000).toInt(); // Convert liters back to ml for your variable
+      });
+
+      // 2. Optional: Sync this back to SharedPreferences for offline use
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setInt('water_today', waterMl);
+    }
+  } catch (e) {
+    debugPrint("Error loading water: $e");
+    // Fallback to local storage if internet fails
     final prefs = await SharedPreferences.getInstance();
     setState(() {
       waterMl = prefs.getInt('water_today') ?? 0;
     });
   }
+}
 
-  Future<void> _saveWater() async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setInt('water_today', waterMl);
-  }
+  
 
-  final List<HealthData> _healthData = [
+  List<HealthData> getHealthData() {
+  return [
     HealthData(
       title: 'Steps',
-      value: '8,542',
+      value: todaySteps.toString(),
       unit: 'steps',
       icon: Icons.directions_walk,
       iconColor: DashboardStyles.primaryBlue,
-      progress: 0.85,
+      progress: (todaySteps / stepGoal).clamp(0.0, 1.0),
     ),
     HealthData(
       title: 'Calories',
-      value: '1,842',
+      value: caloriesBurned.toStringAsFixed(0),
       unit: 'kcal',
       icon: Icons.local_fire_department,
       iconColor: DashboardStyles.primaryGreen,
-      progress: 0.74,
+      progress: (caloriesBurned / calorieGoal).clamp(0.0, 1.0),
     ),
     HealthData(
       title: 'Water',
-      value: '1.8',
+      value: (waterMl / 1000).toStringAsFixed(1),
       unit: 'liters',
       icon: Icons.water_drop,
       iconColor: DashboardStyles.primaryBlue,
-      progress: 0.72,
+      progress: ((waterMl / 1000) / waterGoal).clamp(0.0, 1.0),
     ),
     HealthData(
       title: 'Sleep',
@@ -95,21 +134,8 @@ class _DashboardScreenState extends State<DashboardScreen>
       iconColor: DashboardStyles.primaryPurple,
       progress: 0.94,
     ),
-    HealthData(
-      title: 'Heart Rate',
-      value: '72',
-      unit: 'bpm',
-      icon: Icons.favorite,
-      iconColor: Colors.red,
-    ),
-    HealthData(
-      title: 'Weight',
-      value: '68.5',
-      unit: 'kg',
-      icon: Icons.monitor_weight,
-      iconColor: DashboardStyles.primaryGreen,
-    ),
   ];
+}
 
   final List<Medication> _medications = [
     Medication(name: 'Vitamin D', dosage: '1000 IU', time: '8:00 AM'),
@@ -148,8 +174,9 @@ class _DashboardScreenState extends State<DashboardScreen>
   void initState() {
     super.initState();
 
-    _initNotifications();
+    _loadGoals();
 
+    _initNotifications();
 
     // 🔥 GET USER NAME FROM FIREBASE
     final user = FirebaseAuth.instance.currentUser;
@@ -187,15 +214,17 @@ class _DashboardScreenState extends State<DashboardScreen>
         caloriesBurned = steps * 0.04;
         distanceKm = steps * 0.000762;
       });
+
+      _saveTodayHealth(steps);
     });
 
     _loadWater();
+    _loadUserData();
   }
 
   Future<void> _initNotifications() async {
-  await NotificationManager().requestPermission();
-}
-
+    await NotificationManager().requestPermission();
+  }
 
   @override
   void dispose() {
@@ -237,8 +266,6 @@ class _DashboardScreenState extends State<DashboardScreen>
                       const SizedBox(height: DashboardStyles.defaultPadding),
                       _buildTodaysActivities(),
                       const SizedBox(height: DashboardStyles.defaultPadding),
-                      _buildMoodSnapshot(),
-                      const SizedBox(height: DashboardStyles.defaultPadding),
                       _buildNextAppointment(),
                       const SizedBox(
                         height: 100,
@@ -255,86 +282,79 @@ class _DashboardScreenState extends State<DashboardScreen>
     );
   }
 
-  Widget _buildHeader() {
-    return Padding(
-      padding: const EdgeInsets.all(DashboardStyles.defaultPadding),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          // 👈 LEFT SIDE: Profile + Greeting
-          Row(
+Widget _buildHeader() {
+  return Padding(
+    padding: const EdgeInsets.all(DashboardStyles.defaultPadding),
+    child: Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [
+        // 👈 LEFT SIDE: Wrap this in Expanded to prevent the 52px overflow
+        Expanded(
+          child: Row(
             children: [
-              // 👤 Profile Icon
               GestureDetector(
-                onTap: () {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(builder: (_) => const ProfileScreen()),
-                  );
-                },
+                onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ProfileScreen())),
                 child: Container(
-                  width: 44,
-                  height: 44,
+                  width: 44, height: 44,
                   decoration: BoxDecoration(
-                    color: DashboardStyles.primaryBlue.withOpacity(0.2),
+                    color: DashboardStyles.primaryBlue.withValues(alpha: 0.2),
                     shape: BoxShape.circle,
                   ),
-                  child: const Icon(
-                    Icons.person,
-                    size: 24,
-                    color: DashboardStyles.primaryBlue,
-                  ),
+                  child: const Icon(Icons.person, size: 24, color: DashboardStyles.primaryBlue),
                 ),
               ),
-
               const SizedBox(width: 12),
-
-              // 👋 Greeting Text
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    "Hello, $userName 👋",
-                    style: DashboardStyles.greetingTextStyle,
-                  ),
-
-                  Text(
-                    "Lets take care of your health today",
-                    style: DashboardStyles.cardSubtitleTextStyle.copyWith(
-                      fontSize: 13,
+              // Wrap the Column in Flexible to handle very long names
+              Flexible(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min, // Keep it compact
+                  children: [
+                    Text(
+                      "Hello, $userName 👋", 
+                      style: DashboardStyles.greetingTextStyle,
+                      overflow: TextOverflow.ellipsis, // Adds "..." if name is too long
                     ),
-                  ),
-                ],
+                    Text(
+                      "Lets take care of health", // Shortened slightly for space
+                      style: DashboardStyles.cardSubtitleTextStyle.copyWith(fontSize: 12),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ],
+                ),
               ),
             ],
           ),
+        ),
 
-          // 🔔 RIGHT SIDE: Notification
-          GestureDetector(
-            onTap: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(builder: (_) => const NotificationsScreen()),
-              );
-            },
-            child: Container(
-              width: 44,
-              height: 44,
-              decoration: BoxDecoration(
-                color: DashboardStyles.primaryPurple.withOpacity(0.2),
-                shape: BoxShape.circle,
-              ),
-              child: const Icon(
-                Icons.notifications,
-                size: 24,
-                color: DashboardStyles.primaryPurple,
-              ),
+        const SizedBox(width: 8), // Buffer space between text and buttons
+
+        // 🔔 RIGHT SIDE: Testing Tools (These stay fixed size)
+        Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            GestureDetector(
+              onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const NotificationsScreen())),
+              child: _buildHeaderButton(Icons.notifications, DashboardStyles.primaryPurple),
             ),
-          ),
-        ],
-      ),
-    );
-  }
+          ],
+        ),
+      ],
+    ),
+  );
+}
+
+Widget _buildHeaderButton(IconData icon, Color color) {
+  return Container(
+    width: 44, height: 44,
+    decoration: BoxDecoration(
+      color: color.withValues(alpha: 0.2),
+      shape: BoxShape.circle,
+    ),
+    child: Icon(icon, size: 24, color: color),
+  );
+}
 
   Widget _buildHealthSummaryCards() {
     return Padding(
@@ -344,50 +364,68 @@ class _DashboardScreenState extends State<DashboardScreen>
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Steps card (taller, on the left)
-          Expanded(
-            flex: 1,
-            child: HealthCard(
-              title: 'Steps',
-              value: todaySteps.toString(), // ✅ LIVE
-              unit: 'steps',
-              icon: Icons.directions_walk,
-              iconColor: DashboardStyles.primaryBlue,
-              onTap: () {
-                HapticFeedback.lightImpact();
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (context) => HealthDetailScreen(
-                      healthData: HealthData(
-                        title: 'Steps',
-                        value: todaySteps.toString(),
-                        unit: 'steps',
-                        icon: Icons.directions_walk,
-                        iconColor: DashboardStyles.primaryBlue,
-                        progress: (todaySteps / 10000).clamp(0.0, 1.0),
-                      ),
-                    ),
-                  ),
-                );
-              },
-              height: 226,
-            ),
-          ),
-          const SizedBox(width: DashboardStyles.defaultPadding),
-          // Water and Calories cards (stacked on the right with proper constraints)
+          // LEFT COLUMN: Steps and BMI
           Expanded(
             flex: 1,
             child: Column(
               children: [
                 HealthCard(
-                  title: _healthData[2].title,
-                  value: (waterMl / 1000).toStringAsFixed(1),
-                  unit: 'liters',
-                  icon: _healthData[2].icon,
-                  iconColor: _healthData[2].iconColor,
+                  title: 'Steps',
+                  value: '$todaySteps / 10000',
+                  unit: 'steps',
+                  icon: Icons.directions_walk,
+                  iconColor: DashboardStyles.primaryBlue,
+                  height: 180, // Taller card for steps
                   onTap: () {
-  Navigator.push(
+                    HapticFeedback.lightImpact();
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (context) => HealthDetailScreen(
+                          healthData: HealthData(
+                            title: 'Steps',
+                            value: todaySteps.toString(),
+                            unit: 'steps',
+                            icon: Icons.directions_walk,
+                            iconColor: DashboardStyles.primaryBlue,
+                            progress: (todaySteps / 10000).clamp(0.0, 1.0),
+                          ),
+                        ),
+                      ),
+                    );
+                  },
+                ),
+                const SizedBox(height: DashboardStyles.defaultPadding),
+                HealthCard(
+                  title: 'BMI',
+                  value: userBmi,
+                  unit: bmiCategory,
+                  iconColor: bmiColor,
+                  icon: Icons.monitor_weight_outlined,
+                  height: 110, // Shorter card for BMI
+                  onTap: () {
+                    // Optional: Show BMI Info
+                  },
+                ),
+              ],
+            ),
+          ),
+
+          const SizedBox(width: DashboardStyles.defaultPadding),
+
+          // RIGHT COLUMN: Water, Calories, Distance
+          Expanded(
+            flex: 1,
+            child: Column(
+              children: [
+               HealthCard(
+  title: 'Water',
+  value: (waterMl / 1000).toStringAsFixed(1),
+  unit: 'liters',
+  icon: Icons.water_drop,
+  iconColor: DashboardStyles.primaryBlue,
+ onTap: () async { // Added async
+  await Navigator.push( // Added await
     context,
     MaterialPageRoute(
       builder: (context) => HealthDetailScreen(
@@ -397,48 +435,28 @@ class _DashboardScreenState extends State<DashboardScreen>
           unit: 'liters',
           icon: Icons.water_drop,
           iconColor: DashboardStyles.primaryBlue,
-          progress: (waterMl / dailyWaterGoal).clamp(0.0, 1.0),
+          progress: (waterMl / dailyWaterGoal).clamp(0.0, 1.0).toDouble(),
         ),
-        onAddWater: (ml) {
-          setState(() {
-            waterMl += ml;
-          });
-          _saveWater();
-        },
       ),
     ),
   );
+  
+  // This runs when you come back!
+  _loadWater(); 
 },
-
-                ),
-
+),
                 const SizedBox(height: DashboardStyles.defaultPadding),
                 HealthCard(
-                  title: _healthData[1].title, // Calories
+                  title: 'Calories',
                   value: caloriesBurned.toStringAsFixed(0),
-                  unit: _healthData[1].unit,
-                  icon: _healthData[1].icon,
-                  iconColor: _healthData[1].iconColor,
+                  unit: 'kcal',
+                  icon: Icons.local_fire_department,
+                  iconColor: DashboardStyles.primaryGreen,
                   onTap: () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (context) => HealthDetailScreen(
-                          healthData: HealthData(
-                            title: 'Calories',
-                            value: caloriesBurned.toStringAsFixed(0),
-                            unit: 'kcal',
-                            icon: Icons.local_fire_department,
-                            iconColor: DashboardStyles.primaryGreen,
-                            progress: (caloriesBurned / 500).clamp(0.0, 1.0),
-                          ),
-                        ),
-                      ),
-                    );
+                    // Calories navigation
                   },
                 ),
                 const SizedBox(height: DashboardStyles.defaultPadding),
-
                 HealthCard(
                   title: 'Distance',
                   value: distanceKm.toStringAsFixed(2),
@@ -447,21 +465,6 @@ class _DashboardScreenState extends State<DashboardScreen>
                   iconColor: DashboardStyles.primaryPurple,
                   onTap: () {
                     HapticFeedback.lightImpact();
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (context) => HealthDetailScreen(
-                          healthData: HealthData(
-                            title: 'Distance',
-                            value: distanceKm.toStringAsFixed(2),
-                            unit: 'km',
-                            icon: Icons.route,
-                            iconColor: DashboardStyles.primaryPurple,
-                            progress: (distanceKm / 4).clamp(0.0, 1.0),
-                          ),
-                        ),
-                      ),
-                    );
                   },
                 ),
               ],
@@ -472,11 +475,90 @@ class _DashboardScreenState extends State<DashboardScreen>
     );
   }
 
-  Widget _buildAnimatedSliders() {
-    return _buildSliderBanner(_healthBanners, 'Health Tips');
+  Future<void> _loadGoals() async {
+  final user = FirebaseAuth.instance.currentUser;
+  if (user == null) return;
+
+  final doc = await FirebaseFirestore.instance
+      .collection('users')
+      .doc(user.uid)
+      .get();
+
+  if (doc.exists) {
+    setState(() {
+      stepGoal = double.tryParse(doc['step_goal']?.toString() ?? '10000') ?? 10000;
+      waterGoal = double.tryParse(doc['water_goal']?.toString() ?? '3') ?? 3;
+      calorieGoal = double.tryParse(doc['calorie_goal']?.toString() ?? '500') ?? 500;
+      distanceGoal = double.tryParse(doc['distance_goal']?.toString() ?? '5') ?? 5;
+    });
+  }
+}
+
+  Future<void> _loadUserData() async {
+    final user = FirebaseAuth.instance.currentUser;
+    if (user != null) {
+      try {
+        DocumentSnapshot doc = await FirebaseFirestore.instance
+            .collection('users')
+            .doc(user.uid)
+            .get();
+
+        if (doc.exists) {
+          final data = doc.data() as Map<String, dynamic>?;
+          setState(() {
+            userBmi = data?['bmi'] ?? "--";
+
+            // Calculate Category
+            double val = double.tryParse(userBmi) ?? 0.0;
+            if (val == 0) {
+              bmiCategory = "No Data";
+            } else if (val < 18.5)
+              bmiCategory = "Underweight";
+            else if (val < 25)
+              bmiCategory = "Healthy";
+            else if (val < 30)
+              bmiCategory = "Overweight";
+            else
+              bmiCategory = "Obese";
+
+           // Add this variable at the top of your State class
+
+            // Inside your setState in _loadUserData:
+            if (val == 0) {
+              bmiCategory = "No Data";
+              bmiColor = Colors.grey;
+            } else if (val < 18.5) {
+              bmiCategory = "Underweight";
+              bmiColor = Colors.blue;
+            } else if (val < 25) {
+              bmiCategory = "Healthy";
+              bmiColor = Colors.green;
+            } else if (val < 30) {
+              bmiCategory = "Overweight";
+              bmiColor = Colors.orange;
+            } else {
+              bmiCategory = "Obese";
+              bmiColor = Colors.red;
+            }
+          });
+        }
+      } catch (e) {
+        debugPrint("Error loading BMI: $e");
+      }
+    }
   }
 
-  Widget _buildSliderBanner(List<String> items, String title) {
+  Widget _buildAnimatedSliders() {
+  return _buildSliderBanner(
+    _healthBanners,
+    'Health Tips',
+    height: 180, // increase this value to make banner bigger
+  );
+}
+
+  
+
+  Widget _buildSliderBanner(List<String> items, String title, {double height = 150}) {
     return Container(
       margin: const EdgeInsets.symmetric(
         horizontal: DashboardStyles.defaultPadding,
@@ -509,7 +591,7 @@ class _DashboardScreenState extends State<DashboardScreen>
                       DashboardStyles.defaultPadding,
                     ),
                     decoration: BoxDecoration(
-                      color: DashboardStyles.cardColor,
+                      color: const Color.fromARGB(255, 252, 209, 209),
                       borderRadius: BorderRadius.circular(
                         DashboardStyles.cardBorderRadius,
                       ),
@@ -545,18 +627,18 @@ class _DashboardScreenState extends State<DashboardScreen>
         children: [
           Expanded(
             child: HealthCard(
-              title: _healthData[3].title,
-              value: _healthData[3].value,
-              unit: _healthData[3].unit,
-              icon: _healthData[3].icon,
-              iconColor: _healthData[3].iconColor,
+              title: getHealthData()[3].title,
+              value: getHealthData()[3].value,
+              unit: getHealthData()[3].unit,
+              icon: getHealthData()[3].icon,
+              iconColor: getHealthData()[3].iconColor,
               onTap: () {
                 HapticFeedback.lightImpact();
                 Navigator.push(
                   context,
                   MaterialPageRoute(
                     builder: (context) =>
-                        HealthDetailScreen(healthData: _healthData[3]),
+                        HealthDetailScreen(healthData: getHealthData()[3]),
                   ),
                 );
               },
@@ -575,7 +657,7 @@ class _DashboardScreenState extends State<DashboardScreen>
                 Navigator.push(
                   context,
                   MaterialPageRoute(
-                    builder: (context) => const MoodDetailScreen(),
+                    builder: (context) => const HistoryScreen(),
                   ),
                 );
               },
@@ -605,6 +687,7 @@ class _DashboardScreenState extends State<DashboardScreen>
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceAround,
             children: [
+              // STEPS
               ProgressRing(
                 title: 'Steps',
                 value: todaySteps.toString(),
@@ -627,49 +710,24 @@ class _DashboardScreenState extends State<DashboardScreen>
                 },
               ),
 
+              // WATER
               ProgressRing(
-                title: _healthData[2].title,
-                value: _healthData[2].value,
-                unit: _healthData[2].unit,
-                progress: _healthData[2].progress!,
-                color: _healthData[2].iconColor,
-                onTap: () {
-                  HapticFeedback.lightImpact();
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (context) => ProgressDetailScreen(
-                        title: _healthData[2].title,
-                        value: _healthData[2].value,
-                        unit: _healthData[2].unit,
-                        progress: _healthData[2].progress!,
-                        color: _healthData[2].iconColor,
-                      ),
-                    ),
-                  );
-                },
+                title: 'Water',
+                value: (waterMl / 1000).toStringAsFixed(1),
+                unit: 'liters',
+                progress: (waterMl / dailyWaterGoal).clamp(0.0, 1.0),
+                color: DashboardStyles.primaryGreen,
+                onTap: () {},
               ),
+
+              // SLEEP (static for now – OK)
               ProgressRing(
-                title: _healthData[3].title,
-                value: _healthData[3].value,
-                unit: _healthData[3].unit,
-                progress: _healthData[3].progress!,
-                color: _healthData[3].iconColor,
-                onTap: () {
-                  HapticFeedback.lightImpact();
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (context) => ProgressDetailScreen(
-                        title: _healthData[3].title,
-                        value: _healthData[3].value,
-                        unit: _healthData[3].unit,
-                        progress: _healthData[3].progress!,
-                        color: _healthData[3].iconColor,
-                      ),
-                    ),
-                  );
-                },
+                title: 'Sleep',
+                value: '7.5',
+                unit: 'hours',
+                progress: 0.94,
+                color: DashboardStyles.primaryPurple,
+                onTap: () {},
               ),
             ],
           ),
@@ -679,66 +737,125 @@ class _DashboardScreenState extends State<DashboardScreen>
   }
 
   Widget _buildWeeklyAnalytics() {
-    return Container(
-      margin: const EdgeInsets.symmetric(
-        horizontal: DashboardStyles.defaultPadding,
+  return Container(
+    margin: const EdgeInsets.symmetric(
+      horizontal: DashboardStyles.defaultPadding,
+    ),
+    padding: const EdgeInsets.all(DashboardStyles.defaultPadding),
+    decoration: BoxDecoration(
+      color: DashboardStyles.cardColor,
+      borderRadius: BorderRadius.circular(
+        DashboardStyles.cardBorderRadius,
       ),
-      padding: const EdgeInsets.all(DashboardStyles.defaultPadding),
-      decoration: BoxDecoration(
-        color: DashboardStyles.cardColor,
-        borderRadius: BorderRadius.circular(DashboardStyles.cardBorderRadius),
-        boxShadow: DashboardStyles.cardShadow,
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text(
-                'Weekly Analytics',
-                style: DashboardStyles.sectionTitleTextStyle,
-              ),
-              GestureDetector(
-                onTap: () {
-                  HapticFeedback.lightImpact();
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (context) => const WeeklyAnalyticsScreen(),
-                    ),
-                  );
-                },
-                child: Text(
-                  'View All',
-                  style: DashboardStyles.cardSubtitleTextStyle.copyWith(
-                    color: DashboardStyles.primaryBlue,
+      boxShadow: DashboardStyles.cardShadow,
+    ),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Text(
+              'Weekly Analytics',
+              style: DashboardStyles.sectionTitleTextStyle,
+            ),
+            GestureDetector(
+              onTap: () {
+                HapticFeedback.lightImpact();
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) =>
+                        const WeeklyAnalyticsScreen(),
                   ),
+                );
+              },
+              child: Text(
+                'View All',
+                style: DashboardStyles.cardSubtitleTextStyle.copyWith(
+                  color: DashboardStyles.primaryBlue,
                 ),
               ),
-            ],
-          ),
-          const SizedBox(height: DashboardStyles.defaultPadding),
-          Container(
-            height: 150,
-            width: double.infinity,
-            decoration: BoxDecoration(
-              color: DashboardStyles.backgroundColor,
-              borderRadius: BorderRadius.circular(
-                DashboardStyles.cardBorderRadius,
-              ),
             ),
-            child: const Center(
-              child: Text(
-                'Chart Placeholder',
-                style: DashboardStyles.cardSubtitleTextStyle,
-              ),
+          ],
+        ),
+        const SizedBox(height: DashboardStyles.defaultPadding),
+
+        /// Chart Container
+        Container(
+          height: 150,
+          width: double.infinity,
+          decoration: BoxDecoration(
+            color: DashboardStyles.backgroundColor,
+            borderRadius: BorderRadius.circular(
+              DashboardStyles.cardBorderRadius,
             ),
           ),
-        ],
-      ),
-    );
-  }
+          child: Padding(
+            padding: const EdgeInsets.all(12),
+            child: LineChart(
+              LineChartData(
+                gridData: FlGridData(show: true),
+                titlesData: FlTitlesData(
+                  bottomTitles: AxisTitles(
+                    sideTitles: SideTitles(
+                      showTitles: true,
+                      getTitlesWidget: (value, meta) {
+                        switch (value.toInt()) {
+                          case 0:
+                            return const Text('M');
+                          case 1:
+                            return const Text('T');
+                          case 2:
+                            return const Text('W');
+                          case 3:
+                            return const Text('T');
+                          case 4:
+                            return const Text('F');
+                          case 5:
+                            return const Text('S');
+                          case 6:
+                            return const Text('S');
+                        }
+                        return const Text('');
+                      },
+                    ),
+                  ),
+                  leftTitles: AxisTitles(
+                    sideTitles: SideTitles(showTitles: true),
+                  ),
+                  rightTitles: AxisTitles(
+                    sideTitles: SideTitles(showTitles: false),
+                  ),
+                  topTitles: AxisTitles(
+                    sideTitles: SideTitles(showTitles: false),
+                  ),
+                ),
+                borderData: FlBorderData(show: false),
+                lineBarsData: [
+                  LineChartBarData(
+                    isCurved: true,
+                    barWidth: 3,
+                    dotData: FlDotData(show: true),
+                    spots: const [
+                      FlSpot(0, 2),
+                      FlSpot(1, 3),
+                      FlSpot(2, 5),
+                      FlSpot(3, 4),
+                      FlSpot(4, 6),
+                      FlSpot(5, 3),
+                      FlSpot(6, 4),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ],
+    ),
+  );
+}
 
   Widget _buildTodaysMedications() {
     return Column(
@@ -792,13 +909,15 @@ class _DashboardScreenState extends State<DashboardScreen>
           _activities.length,
           (index) => TodayActivityCard(
             activity: _activities[index],
+            // Inside _buildTodaysActivities
             onTap: () {
               HapticFeedback.lightImpact();
               Navigator.push(
                 context,
                 MaterialPageRoute(
-                  builder: (context) =>
-                      ActivityDetailScreen(activity: _activities[index]),
+                  builder: (context) => activity_detail.ActivityDetailScreen(
+                    activity: _activities[index],
+                  ), // Use the ORIGINAL one
                 ),
               );
             },
@@ -808,27 +927,7 @@ class _DashboardScreenState extends State<DashboardScreen>
     );
   }
 
-  Widget _buildMoodSnapshot() {
-    return Padding(
-      padding: const EdgeInsets.symmetric(
-        horizontal: DashboardStyles.defaultPadding,
-      ),
-      child: HealthCard(
-        title: 'Mood Snapshot',
-        value: 'Feeling Good',
-        unit: '',
-        icon: Icons.sentiment_very_satisfied,
-        iconColor: Colors.amber,
-        onTap: () {
-          HapticFeedback.lightImpact();
-          Navigator.push(
-            context,
-            MaterialPageRoute(builder: (context) => const MoodDetailScreen()),
-          );
-        },
-      ),
-    );
-  }
+ 
 
   Widget _buildNextAppointment() {
     return Padding(
@@ -869,8 +968,8 @@ class _DashboardScreenState extends State<DashboardScreen>
         mainAxisAlignment: MainAxisAlignment.spaceAround,
         children: [
           _buildNavItem(Icons.home, 'Home', 0),
-          _buildNavItem(Icons.medication, 'Medications', 1),
-          _buildNavItem(Icons.fitness_center, 'Activities', 2),
+          _buildNavItem(Icons.medication, 'Fitness', 1),
+          _buildNavItem(Icons.fitness_center, 'Care', 2),
           _buildNavItem(Icons.person, 'Profile', 3),
         ],
       ),
@@ -936,3 +1035,16 @@ class _DashboardScreenState extends State<DashboardScreen>
     );
   }
 }
+
+Future<void> _saveTodayHealth(int steps) async {
+  final prefs = await SharedPreferences.getInstance();
+  final today = DateTime.now();
+  final key =
+      '${today.year}-${today.month.toString().padLeft(2, '0')}-${today.day.toString().padLeft(2, '0')}';
+
+  await prefs.setInt('steps_$key', steps);
+  await prefs.setDouble('calories_$key', steps * 0.04);
+  await prefs.setDouble('distance_$key', steps * 0.000762);
+}
+
+

@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:lottie/lottie.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-
 import 'onboarding/onboard_screen.dart';
 import 'auth/login_screen.dart';
 import 'health_info/health_info_screen.dart';

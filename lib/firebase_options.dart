@@ -85,4 +85,5 @@ class DefaultFirebaseOptions {
     storageBucket: 'onboard-39d8d.firebasestorage.app',
     measurementId: 'G-GQB985WK67',
   );
+
 }

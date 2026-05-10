@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import '../core/theme/dashboard_styles.dart';
 
 class ProgressDetailScreen extends StatelessWidget {
@@ -10,13 +9,13 @@ class ProgressDetailScreen extends StatelessWidget {
   final Color color;
   
   const ProgressDetailScreen({
-    Key? key,
+    super.key,
     required this.title,
     required this.value,
     required this.unit,
     required this.progress,
     required this.color,
-  }) : super(key: key);
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -137,9 +136,9 @@ class ProgressDetailScreen extends StatelessWidget {
               width: double.infinity,
               padding: const EdgeInsets.all(DashboardStyles.defaultPadding),
               decoration: BoxDecoration(
-                color: color.withOpacity(0.1),
+                color: color.withValues(alpha: 0.1),
                 borderRadius: BorderRadius.circular(DashboardStyles.cardBorderRadius),
-                border: Border.all(color: color.withOpacity(0.3)),
+                border: Border.all(color: color.withValues(alpha: 0.3)),
               ),
               child: Column(
                 children: [

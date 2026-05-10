@@ -3,7 +3,7 @@ import 'package:flutter/services.dart';
 import '../core/theme/dashboard_styles.dart';
 
 class MoodDetailScreen extends StatelessWidget {
-  const MoodDetailScreen({Key? key}) : super(key: key);
+  const MoodDetailScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
