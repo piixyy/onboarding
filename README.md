@@ -82,7 +82,64 @@ assets/
 
 ## Screenshots
 
-_Add screenshots or GIFs here to showcase the onboarding flow, dashboard, and unique features._
+<table>
+  <tr>
+    <td>
+      <img width="150" height="300" alt="signupImg" src="https://github.com/user-attachments/assets/86e564b2-a3b0-4b22-8f65-fa165cc9c209" />
+    </td>
+    <td>
+      <img width="150" height="300" alt="create" src="https://github.com/user-attachments/assets/7b321835-1a90-43e4-a65f-44eeb949dd68" />
+    </td>
+  </tr>
+	<tr>
+    <td align="center">Login Screen</td>
+    <td align="center">Sign Up Screen</td>
+  </tr>
+	<tr>
+    <td>...................</td>
+  </tr>
+<tr>
+	<td>
+		<img width="150" height="300" alt="dashboard" src="https://github.com/user-attachments/assets/f58553f2-5078-44a8-af0d-1e2f6e8af536" />
+	</td>
+</tr>
+<tr>
+	<td align="center">Dashboard Screen</td>
+</tr>
+	<tr>
+    <td>...................</td>
+  </tr>
+	<tr>
+		<td>
+    <img width="150" height="300" alt="WhatsApp Image 2026-03-04 at 10 27 41 PM" src="https://github.com/user-attachments/assets/f63c2ad6-f46c-47af-bef4-de25c079f8d9" />
+	</td>
+	<td>
+		<img width="150" height="300" alt="WhatsApp Image 2026-03-04 at 10 27 50 PM" src="https://github.com/user-attachments/assets/71cf2fa2-a290-4a9f-bc35-7d153b19a0c8" />
+	</td>
+  </tr>
+	<tr>
+    <td align="center">Symptom Checker</td>
+  </tr>
+	<tr>
+    <td>...................</td>
+  </tr>
+	<tr>
+		<td>
+			<img width="150" height="300" alt="WhatsApp Image 2026-03-09 at 11 41 01 AM" src="https://github.com/user-attachments/assets/2773fd3d-028d-4411-b15f-000d67702cfe" />
+		</td>
+		<td><img width="150" height="300" alt="WhatsApp Image 2026-03-09 at 11 41 03 AM" src="https://github.com/user-attachments/assets/09f9c347-9641-49e3-8e8e-277b3a740263" />
+</td>
+		<td><img width="150" height="300" alt="WhatsApp Image 2026-03-09 at 11 41 05 AM" src="https://github.com/user-attachments/assets/a5011b30-ab65-4a22-9694-5f9f1ebc5859" />
+</td>
+		<td><img width="150" height="300" alt="WhatsApp Image 2026-03-09 at 11 41 07 AM" src="https://github.com/user-attachments/assets/8d4db502-efb6-4421-bf17-de535ee252de" />
+</td>
+	</tr>
+	<tr>
+		<td>Mood Tracker</td>
+		</tr>
+</table>
+
+
 
 ## License
 
